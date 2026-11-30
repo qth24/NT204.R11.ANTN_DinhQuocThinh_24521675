@@ -1,0 +1,9 @@
+{
+  "alert": {
+    "filter": {
+      "suppress_sids": [
+        1501
+      ]
+    }
+  }
+}
