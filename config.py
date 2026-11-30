@@ -295,7 +295,11 @@ def _coerce(key: str, value: Any, default: Any) -> Any:
                 value = [v.strip() for v in value.split(",") if v.strip()]
             if not isinstance(value, (list, tuple)):
                 raise ValueError
-            convert = int if key in _INT_TUPLES else str
+            convert = (
+                int
+                if any(key == name or key.endswith("." + name) for name in _INT_TUPLES)
+                else str
+            )
             return tuple(convert(v) for v in value)
         if target is dict:
             # e.g. alert.severity_map = {1: CRITICAL, 2: HIGH}; the CLI form
