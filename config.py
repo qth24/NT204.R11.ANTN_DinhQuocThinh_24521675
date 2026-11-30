@@ -12,6 +12,7 @@ Priority (lowest -> highest): defaults below < config file < CLI overrides.
 
 from __future__ import annotations
 
+import ipaddress
 import json
 from dataclasses import asdict, dataclass, field, fields, is_dataclass, replace
 from pathlib import Path
@@ -363,6 +364,17 @@ def _validate(config: Config) -> None:
         raise ConfigError(
             f"alert.filter.min_severity must be one of {SEVERITY_NAMES}"
         )
+    for name in alert.filter.protocols:
+        if str(name).upper() not in ("TCP", "UDP"):
+            raise ConfigError("alert.filter.protocols may only contain TCP/UDP")
+    for name in ("src_ips", "dst_ips"):
+        for item in getattr(alert.filter, name):
+            try:
+                ipaddress.ip_network(str(item), strict=False)
+            except ValueError as exc:
+                raise ConfigError(
+                    f"alert.filter.{name}: invalid IP/CIDR {item!r}"
+                ) from exc
     if alert.max_refs <= 0:
         raise ConfigError("alert.max_refs must be > 0")
     if alert.storage.type not in STORAGE_TYPES:
