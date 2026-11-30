@@ -13,12 +13,24 @@ Priority (lowest -> highest): defaults below < config file < CLI overrides.
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass, field, fields, replace
+from dataclasses import asdict, dataclass, field, fields, is_dataclass, replace
 from pathlib import Path
 from typing import Any
 
 POLICIES = ("mark", "drop")
 PORTLESS_MODES = ("skip", "zero")
+SEVERITY_NAMES = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
+STORAGE_TYPES = ("jsonl", "sqlite")
+TIME_BUCKETS = ("hour", "minute")
+AGGREGATION_KEY_FIELDS = (
+    "sid",
+    "src_ip",
+    "dst_ip",
+    "src_port",
+    "dst_port",
+    "protocol",
+    "application_protocol",
+)
 
 
 class ConfigError(ValueError):
@@ -90,11 +102,79 @@ class EngineConfig:
 
 
 @dataclass(frozen=True)
+class AlertFilterConfig:
+    """alert.filter.*"""
+
+    min_severity: str = "LOW"
+    # suppress wins over include when a SID appears in both lists.
+    suppress_sids: tuple[int, ...] = ()
+    include_sids: tuple[int, ...] = ()  # empty = no restriction
+    src_ips: tuple[str, ...] = ()  # single IP or CIDR
+    dst_ips: tuple[str, ...] = ()
+    protocols: tuple[str, ...] = ()  # TCP / UDP
+
+
+@dataclass(frozen=True)
+class AlertAggregationConfig:
+    """alert.aggregation.*  (window anchored on the group first_seen)"""
+
+    enabled: bool = True
+    window_seconds: float = 60.0
+    key_fields: tuple[str, ...] = ("sid", "src_ip", "dst_ip")
+    max_open_groups: int = 10000
+
+
+@dataclass(frozen=True)
+class AlertStorageConfig:
+    """alert.storage.*"""
+
+    type: str = "jsonl"  # jsonl | sqlite
+    path: str = "alerts.jsonl"
+
+
+@dataclass(frozen=True)
+class AlertConsoleConfig:
+    """alert.console.*"""
+
+    enabled: bool = True
+
+
+@dataclass(frozen=True)
+class AlertConfig:
+    """alert.*  (BT4 normalized alerting stage)"""
+
+    enabled: bool = True
+    # Snort convention: lower priority number = more severe.
+    severity_map: dict[int, str] = field(
+        default_factory=lambda: {1: "CRITICAL", 2: "HIGH", 3: "MEDIUM", 4: "LOW"}
+    )
+    default_severity: str = "MEDIUM"
+    max_refs: int = 20
+    filter: AlertFilterConfig = field(default_factory=AlertFilterConfig)
+    aggregation: AlertAggregationConfig = field(
+        default_factory=AlertAggregationConfig
+    )
+    storage: AlertStorageConfig = field(default_factory=AlertStorageConfig)
+    console: AlertConsoleConfig = field(default_factory=AlertConsoleConfig)
+    output_file: str | None = None
+
+
+@dataclass(frozen=True)
+class ReportConfig:
+    """report.*  (BT4 report generator)"""
+
+    top_n: int = 5
+    time_bucket: str = "hour"  # hour | minute
+
+
+@dataclass(frozen=True)
 class Config:
     decoder: DecoderConfig = field(default_factory=DecoderConfig)
     preprocess: PreprocessConfig = field(default_factory=PreprocessConfig)
     flow: FlowConfig = field(default_factory=FlowConfig)
     engine: EngineConfig = field(default_factory=EngineConfig)
+    alert: AlertConfig = field(default_factory=AlertConfig)
+    report: ReportConfig = field(default_factory=ReportConfig)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -103,35 +183,54 @@ class Config:
 def load_config(path: str | None = None, overrides: list[str] | None = None) -> Config:
     """Build a Config from defaults, an optional file and CLI overrides.
 
-    ``overrides`` items look like ``"flow.tcp_idle_timeout=30"``.
+    ``overrides`` items look like ``"flow.tcp_idle_timeout=30"`` or
+    ``"alert.filter.min_severity=HIGH"`` (nested sections are supported).
     Raises ConfigError on any unknown key or invalid value.
     """
-    values: dict[str, dict[str, Any]] = {}
-    if path:
-        values = _read_file(path)
-    for item in overrides or []:
-        key, sep, raw = item.partition("=")
-        section, dot, name = key.strip().partition(".")
-        if not sep or not dot:
-            raise ConfigError(f"override must look like section.key=value: {item!r}")
-        values.setdefault(section, {})[name] = raw.strip()
-
     config = Config()
-    for section, items in values.items():
-        current = getattr(config, section, None)
-        if current is None or not isinstance(items, dict):
-            raise ConfigError(f"unknown config section: {section!r}")
-        known = {f.name: f for f in fields(current)}
-        changes = {}
-        for name, value in items.items():
-            if name not in known:
-                raise ConfigError(f"unknown config key: {section}.{name}")
-            default = getattr(current, name)
-            changes[name] = _coerce(f"{section}.{name}", value, type(default))
-        config = replace(config, **{section: replace(current, **changes)})
-
+    if path:
+        config = _apply(config, _read_file(path), "config")
+    if overrides:
+        config = _apply(config, _override_tree(overrides), "override")
     _validate(config)
     return config
+
+
+def _override_tree(overrides: list[str]) -> dict[str, Any]:
+    """Turn ``section.key=value`` items into a nested dict."""
+    tree: dict[str, Any] = {}
+    for item in overrides:
+        key, sep, raw = item.partition("=")
+        if not sep:
+            raise ConfigError(f"override must look like section.key=value: {item!r}")
+        parts = [part.strip() for part in key.strip().split(".") if part.strip()]
+        if len(parts) < 2:
+            raise ConfigError(f"override must look like section.key=value: {item!r}")
+        node = tree
+        for part in parts[:-1]:
+            child = node.setdefault(part, {})
+            if not isinstance(child, dict):
+                raise ConfigError(f"conflicting override path: {key!r}")
+            node = child
+        node[parts[-1]] = raw.strip()
+    return tree
+
+
+def _apply(current: Any, data: dict[str, Any], prefix: str) -> Any:
+    """Recursively apply a nested dict to a (frozen) dataclass instance."""
+    if not isinstance(data, dict):
+        raise ConfigError(f"{prefix}: must be an object")
+    known = {f.name for f in fields(current)}
+    changes: dict[str, Any] = {}
+    for name, value in data.items():
+        if name not in known:
+            raise ConfigError(f"unknown config key: {prefix}.{name}")
+        default = getattr(current, name)
+        if is_dataclass(default) and not isinstance(default, type):
+            changes[name] = _apply(default, value, f"{prefix}.{name}")
+        else:
+            changes[name] = _coerce(f"{prefix}.{name}", value, default)
+    return replace(current, **changes)
 
 
 def _read_file(path: str) -> dict[str, dict[str, Any]]:
@@ -161,11 +260,18 @@ def _read_file(path: str) -> dict[str, dict[str, Any]]:
 
 
 # Tuple options whose items are integers (the others hold strings).
-_INT_TUPLES = frozenset({"engine.disabled_sids"})
+_INT_TUPLES = frozenset(
+    {
+        "engine.disabled_sids",
+        "alert.filter.suppress_sids",
+        "alert.filter.include_sids",
+    }
+)
 
 
-def _coerce(key: str, value: Any, target: type) -> Any:
+def _coerce(key: str, value: Any, default: Any) -> Any:
     """Convert a value from JSON or the CLI (always str) to the default's type."""
+    target = type(default)
     try:
         if target is bool:
             if isinstance(value, bool):
@@ -190,9 +296,30 @@ def _coerce(key: str, value: Any, target: type) -> Any:
                 raise ValueError
             convert = int if key in _INT_TUPLES else str
             return tuple(convert(v) for v in value)
+        if target is dict:
+            # e.g. alert.severity_map = {1: CRITICAL, 2: HIGH}; the CLI form
+            # is "1=CRITICAL,2=HIGH".
+            if isinstance(value, str):
+                parsed: dict[int, str] = {}
+                for item in value.split(","):
+                    if not item.strip():
+                        continue
+                    left, sep, right = item.partition("=")
+                    if not sep:
+                        raise ValueError
+                    parsed[int(left)] = right.strip().upper()
+                return parsed
+            if isinstance(value, dict):
+                return {int(k): str(v).strip().upper() for k, v in value.items()}
+            raise ValueError
+        if default is None:
+            if value is None or str(value).strip().lower() in ("", "none", "null"):
+                return None
+            return str(value)
         return str(value)
     except (TypeError, ValueError) as exc:
-        raise ConfigError(f"{key}: invalid {target.__name__} value {value!r}") from exc
+        name = "None" if default is None else target.__name__
+        raise ConfigError(f"{key}: invalid {name} value {value!r}") from exc
 
 
 def _validate(config: Config) -> None:
@@ -219,3 +346,43 @@ def _validate(config: Config) -> None:
     for name in ("closed_linger", "sweep_interval"):
         if getattr(flow, name) < 0:
             raise ConfigError(f"flow.{name} must be >= 0")
+
+    alert = config.alert
+    if alert.default_severity.upper() not in SEVERITY_NAMES:
+        raise ConfigError(
+            f"alert.default_severity must be one of {SEVERITY_NAMES}"
+        )
+    for priority, name in alert.severity_map.items():
+        if not isinstance(priority, int) or priority < 0:
+            raise ConfigError("alert.severity_map keys must be >= 0 integers")
+        if str(name).upper() not in SEVERITY_NAMES:
+            raise ConfigError(
+                f"alert.severity_map[{priority}] must be one of {SEVERITY_NAMES}"
+            )
+    if alert.filter.min_severity.upper() not in SEVERITY_NAMES:
+        raise ConfigError(
+            f"alert.filter.min_severity must be one of {SEVERITY_NAMES}"
+        )
+    if alert.max_refs <= 0:
+        raise ConfigError("alert.max_refs must be > 0")
+    if alert.storage.type not in STORAGE_TYPES:
+        raise ConfigError(f"alert.storage.type must be one of {STORAGE_TYPES}")
+    if not alert.storage.path:
+        raise ConfigError("alert.storage.path must not be empty")
+    agg = alert.aggregation
+    if agg.window_seconds < 0:
+        raise ConfigError("alert.aggregation.window_seconds must be >= 0")
+    if agg.max_open_groups <= 0:
+        raise ConfigError("alert.aggregation.max_open_groups must be > 0")
+    if not agg.key_fields:
+        raise ConfigError("alert.aggregation.key_fields must not be empty")
+    for name in agg.key_fields:
+        if name not in AGGREGATION_KEY_FIELDS:
+            raise ConfigError(
+                f"alert.aggregation.key_fields: unknown field {name!r} "
+                f"(allowed: {AGGREGATION_KEY_FIELDS})"
+            )
+    if config.report.top_n <= 0:
+        raise ConfigError("report.top_n must be > 0")
+    if config.report.time_bucket not in TIME_BUCKETS:
+        raise ConfigError(f"report.time_bucket must be one of {TIME_BUCKETS}")

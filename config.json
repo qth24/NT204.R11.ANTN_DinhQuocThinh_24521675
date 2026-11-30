@@ -34,5 +34,46 @@
     "max_content_backtrack": 1000,
     "default_priority": 0,
     "dsize_range_inclusive": true
+  },
+  "alert": {
+    "enabled": true,
+    "severity_map": {
+      "1": "CRITICAL",
+      "2": "HIGH",
+      "3": "MEDIUM",
+      "4": "LOW"
+    },
+    "default_severity": "MEDIUM",
+    "max_refs": 20,
+    "filter": {
+      "min_severity": "LOW",
+      "suppress_sids": [],
+      "include_sids": [],
+      "src_ips": [],
+      "dst_ips": [],
+      "protocols": []
+    },
+    "aggregation": {
+      "enabled": true,
+      "window_seconds": 60,
+      "key_fields": [
+        "sid",
+        "src_ip",
+        "dst_ip"
+      ],
+      "max_open_groups": 10000
+    },
+    "storage": {
+      "type": "jsonl",
+      "path": "alerts.jsonl"
+    },
+    "console": {
+      "enabled": true
+    },
+    "output_file": null
+  },
+  "report": {
+    "top_n": 5,
+    "time_bucket": "hour"
   }
 }
