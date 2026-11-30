@@ -1,10 +1,11 @@
-# IDS — Packet Capture, Flow Tracker & Snort Rule Engine
+# IDS — Packet Capture, Flow Tracker, Snort Rule Engine, Alert & Report
 
 Bài tập lớn môn **Hệ thống tìm kiếm, phát hiện và ngăn chặn xâm nhập (IDS/IPS)**, dùng chung một repo cho các bài tập:
 
 - **Bài tập 1 — Packet Capture & Parser:** thu thập traffic (live hoặc PCAP), parse IPv4 → TCP/UDP → HTTP/DNS/SMTP, xuất **Normalized IDS Event**.
 - **Bài tập 2 — Decoder, Preprocessor & Flow/Connection Tracker:** giải mã event → kiểm tra/chuẩn hóa → gắn vào **flow hai chiều** có trạng thái và thống kê.
 - **Bài tập 3 — Core Engine & Snort Rule Matching:** nạp rule Snort → validate → index → so khớp với event + flow context → sinh **Detection Event** (`detections.jsonl`).
+- **Bài tập 4 — Alert & Report:** chuẩn hóa → severity → lọc → gom nhóm theo cửa sổ → lưu **Alert** (JSONL/SQLite) → thống kê và xuất **báo cáo text + JSON**.
 
 - **Sinh viên:** Đinh Quốc Thịnh
 - **MSSV:** 24521675
@@ -299,6 +300,86 @@ Engine chỉ đọc event dict và flow context (không import Scapy). Signature
 ### Detection Event
 `timestamp` (của gói, không dùng `time.time()`), `timestamp_iso`, `sid`, `rev`, `msg`, `classtype`, `priority`, `action`, `src_ip`, `src_port`, `dst_ip`, `dst_port`, `protocol`, `application_protocol`, `flow_id`, `direction`, `packet_id`, `match_info` (`contents[{pattern,index,offset,length,nocase}]`, `flow`, `flags`, `dsize`). `pattern` hiển thị chuỗi nếu in được, ngược lại hex `|07 65 ..|`.
 
+## Bài tập 4 — Alert & Report
+
+```
+Detection Event (dict, BT3)
+  → Validator → Severity Mapper → Filter
+  → Aggregator (SID + src_ip + dst_ip, window neo ở first_seen)
+  → Alert Repository (JSONL hoặc SQLite) ─┬→ console/file output
+                                          └→ Report Generator → report.txt + report.json
+```
+
+Hai package độc lập, **không import Scapy và không import `engine/`**: `alert/` chỉ nhận Detection Event dạng dict, `report/` chỉ đọc Alert Repository. Vì vậy có thể chạy offline từ `detections.jsonl` mà không cần PCAP/rule.
+
+| Module | Vai trò |
+|---|---|
+| `alert/alert_model.py` | `Severity` (IntEnum LOW<MEDIUM<HIGH<CRITICAL), `AlertStatus`, `Alert` + `to_dict/from_dict`, helper timestamp UTC |
+| `alert/validator.py` | core thiếu/sai → `rejected`; optional thiếu/sai → `partial` + reason ổn định (`missing_field:sid`, `invalid_ip:src_ip`, …) |
+| `alert/severity.py` | nguồn mapping priority → severity duy nhất (đọc `alert.severity_map`) |
+| `alert/filters.py` | `min_severity`, suppress/include SID, src/dst IP (đơn hoặc CIDR), protocol |
+| `alert/aggregator.py` | gom nhóm theo khóa + window; `first_seen/last_seen/count`; giới hạn `max_refs`, `max_open_groups` |
+| `alert/repository.py` | interface + JSONL (append, stream) + SQLite (bảng `alerts` + index); query dùng chung ngữ nghĩa thời gian |
+| `alert/output.py` | format 1 dòng thuần + ghi console/file |
+| `alert/manager.py` | điều phối validate → severity → filter → aggregate → store, stats, `flush()` |
+| `alert/cli.py` | `python -m alert.cli ingest\|query\|show` |
+| `report/stats.py` | hàm thuần từ `list[Alert]` → dict thống kê |
+| `report/generator.py` | query repository → ReportData (period + summary + thống kê) |
+| `report/formatters.py` | text human-readable và JSON machine-readable từ **cùng** ReportData |
+| `report/cli.py` | `python -m report.cli --store ... --from ... --to ...` |
+
+**Các quyết định đã chốt:**
+
+- **Tách Detection Event / Alert:** engine chỉ phát hiện từng match; một cuộc tấn công lặp lại sẽ tạo alert flooding nếu mỗi match là một cảnh báo. Alert gom nhóm + lọc + severity để giảm nhiễu. Alert chỉ giao tiếp qua dict nên không phụ thuộc `Rule`/engine.
+- **Thứ tự cố định `validate → severity → filter → aggregate → store`:** event bị lọc **không** mở nhóm; event reject/filter đều đếm trong stats kèm lý do.
+- **Priority → severity:** Snort quy ước số nhỏ = nghiêm trọng hơn nên `1→CRITICAL, 2→HIGH, 3→MEDIUM, 4→LOW`. `priority` là `None` hoặc **không có trong map** (kể cả 5, 9, …) → `alert.default_severity` + reason `severity_defaulted`; alert vẫn `status = ok` (đây không phải lỗi dữ liệu). Mapping nằm duy nhất ở `SeverityMapper`, đổi config là đổi toàn hệ thống.
+- **Aggregation window:** khóa tối thiểu `(sid, src_ip, dst_ip)` (mở rộng được bằng `key_fields`). Window **neo ở `first_seen`** của nhóm (fixed window), biên **inclusive**: event vào nhóm khi `ts - first_seen <= window_seconds`. Không dùng sliding theo `last_seen` vì tấn công liên tục sẽ giữ nhóm mở vô hạn và test biên khó đoán. Event đến lệch thứ tự nhẹ vẫn cập nhật `first_seen = min`, `last_seen = max`.
+- **Ghi repository khi nhóm đóng:** JSONL append-only nên mỗi nhóm chỉ ghi **một lần** lúc đóng (hết window do event mới vượt cửa sổ, bị evict do `max_open_groups`, hoặc `flush()` cuối run), với `count/first_seen/last_seen` cuối cùng. `AlertManager.flush()` bắt buộc ở cuối PCAP/Ctrl+C/offline ingest; nếu crash giữa chừng, các nhóm đang mở chưa được ghi (chấp nhận được; chạy lại cùng dữ liệu cho kết quả deterministic).
+- **`alert_id`:** `"A" + 6 chữ số`, gán **lúc tạo nhóm** và không đổi khi cập nhật; counter nằm trong instance `AlertManager`, khởi tạo từ `max alert_id` đã lưu nên chạy nhiều lần/nối file không trùng.
+- **Thời gian query/report:** alert thuộc `[from, to]` nếu `first_seen` nằm trong khoảng, **inclusive hai đầu**; thiếu bound = không giới hạn. Query và Report dùng cùng hàm `in_time_range`. Report bucket theo `first_seen`, UTC; bucket rỗng **không** liệt kê.
+- **Top-N:** xếp theo **tổng `count` (số event)** giảm dần, đồng hạng theo key tăng dần; hiển thị kèm số alert. `classtype = None` gộp vào `"unclassified"`, `application_protocol = None` → `"none"`. `report.top_n` mặc định 5.
+- **JSONL vs SQLite:** JSONL mặc định vì đơn giản, append/stream, dễ `tail -f`, nhưng query phải quét file và không có index. SQLite có index trên `first_seen/sid/severity/src_ip/dst_ip`, query nhanh hơn, dùng tham số `?`; hành vi quan sát được (count/first/last, thứ tự kết quả) giống JSONL. Cả hai đều bỏ qua record hỏng + đếm `warnings`.
+- **Report chỉ đọc repository:** Alert lưu đủ mọi field Report cần; không đọc lại packet/event/detection. Không dùng `time.time()`/`datetime.now()`; nếu thiếu bound, period lấy từ min `first_seen` / max `last_seen` của dữ liệu.
+
+**Chạy BT4:**
+
+```bash
+# end-to-end: PCAP -> detections -> alerts
+python main.py --pcap test.pcap --rules rules/local.rules \
+    --alert-store alerts.jsonl --alert-window 60 --min-severity MEDIUM
+python main.py --pcap test.pcap --rules rules/local.rules --no-alert   # y như BT3
+
+# offline: chỉ Alert stage
+python -m alert.cli ingest --input detections.jsonl --config config.json
+python -m alert.cli query --store alerts.jsonl --from 2026-11-15T00:00:00 \
+    --to 2026-11-16T23:59:59 --severity HIGH --sid 10001 --src-ip 10.0.0.5
+python -m alert.cli show --store alerts.jsonl --alert-id A000001
+
+# report: chỉ đọc repository
+python -m report.cli --store alerts.jsonl --from 2026-11-15T00:00:00 \
+    --to 2026-11-16T23:59:59 --top-n 5 \
+    --report-output report.txt --report-json report.json
+```
+
+| Key | Mặc định | Ý nghĩa |
+|---|---|---|
+| `alert.enabled` | `true` | Bật/tắt stage Alert (CLI `--no-alert`) |
+| `alert.severity_map` | `{1:CRITICAL,2:HIGH,3:MEDIUM,4:LOW}` | Mapping priority → severity (một nguồn duy nhất) |
+| `alert.default_severity` | `MEDIUM` | Dùng khi priority `None`/ngoài map |
+| `alert.max_refs` | `20` | Số `packet_ids`/`flow_ids` tối đa mỗi alert |
+| `alert.filter.min_severity` | `LOW` | Loại alert dưới ngưỡng (bằng ngưỡng giữ) |
+| `alert.filter.suppress_sids` / `include_sids` | `[]` | Suppress thắng include; include rỗng = không giới hạn |
+| `alert.filter.src_ips` / `dst_ips` / `protocols` | `[]` | Lọc IP/CIDR và TCP/UDP |
+| `alert.aggregation.enabled` | `true` | Tắt → mỗi Detection Event là 1 alert, `count=1` |
+| `alert.aggregation.window_seconds` | `60` | Window neo ở `first_seen`, biên inclusive |
+| `alert.aggregation.key_fields` | `[sid, src_ip, dst_ip]` | Khóa gom nhóm |
+| `alert.aggregation.max_open_groups` | `10000` | Vượt → đóng/ghi nhóm cũ nhất |
+| `alert.storage.type` / `path` | `jsonl` / `alerts.jsonl` | Backend và file repository |
+| `alert.console.enabled`, `alert.output_file` | `true`, `null` | Xuất dòng alert ngắn gọn |
+| `report.top_n`, `report.time_bucket` | `5`, `hour` | Top-N và bucket `hour`/`minute` |
+
+Kết quả 14 case BT4 nằm trong [`TEST/BT4/`](TEST/BT4/README.md); chạy lại bằng `bash TEST/run_bt4.sh`, unit test `tests/bt4/`.
+
 ## Test case
 
 | Bài | Thư mục | Nội dung | Chạy / kiểm tra |
@@ -306,6 +387,7 @@ Engine chỉ đọc event dict và flow context (không import Scapy). Signature
 | BT1 | [`TEST/case_XX_*`](TEST/README.md) | 12 case: TCP handshake/payload, UDP, HTTP GET/POST/response, DNS query/response, SMTP command/response, unknown, malformed | `bash TEST/run_all.sh` — chạy `--bt1-only` trên PCAP đã commit và so với output BT1 (không ghi đè) |
 | BT2 | `TEST/bt2_TXX_*` | 14 case T01–T14 (bảng dưới) | `bash TEST/run_bt2.sh [T01 ...]` — sinh input bằng `tests/gen_pcaps_bt2.py` rồi ghi `events.jsonl` + `flows.jsonl` |
 | BT3 | `TEST/BT3/case_XX_*` | 14 case (bảng cuối mục) | `bash TEST/run_bt3.sh [01 ...]` — sinh input bằng `tests/gen_pcaps_bt3.py`, chạy `main.py --rules <thư mục case>`, ghi `detections.jsonl`, `run.log`, `report.json` |
+| BT4 | [`TEST/BT4/tc_XX_*`](TEST/BT4/README.md) | 14 case TC01–TC14 (alert + report) | `bash TEST/run_bt4.sh [01 ...]` — sinh detection input bằng `tests/gen_detections_bt4.py`, chạy `alert.cli`/`report.cli`, ghi `alerts.jsonl`, `report.*`, query log |
 
 | ID | Nội dung | ID | Nội dung |
 |---|---|---|---|
@@ -324,10 +406,13 @@ BT3 (`TEST/BT3/case_XX_*`, mỗi case có `README.md`, file `.rules`, input, out
 ## Unit test
 
 ```bash
-python -m pytest tests            # toàn bộ (BT1 + BT2 + regression BT1)
+python -m pytest tests            # toàn bộ (BT1 + BT2 + BT3 + BT4 + regression BT1)
 python -m pytest tests/bt2 -v     # chỉ BT2
 python -m pytest tests/bt3 -v     # chỉ BT3
+python -m pytest tests/bt4 -v     # chỉ BT4 (TC01–TC14 + end-to-end)
 ```
+
+BT4 còn có test end-to-end `tests/bt4/test_e2e_pipeline.py`: PCAP BT3 case 14 → `main.py` → `alerts.jsonl` → `report.cli`, và kiểm tra `--no-alert` giữ nguyên hành vi BT3.
 
 ## AI Usage
 
@@ -345,5 +430,10 @@ python -m pytest tests/bt3 -v     # chỉ BT3
 - **Công cụ:** Claude Code.
 - **Mục đích:** hỗ trợ thiết kế engine (loader/parser/index/matcher/evaluator/detection), sinh code, viết test case và script sinh PCAP, rà soát lỗi phát hiện khi test.
 - **Phần code có dùng AI:** `engine/`, `rules/local.rules`, phần mở rộng trong `config.py`, `core/` (pipeline, logger), `flow/` (flow context), `main.py`, `tests/bt3/`, `tests/gen_pcaps_bt3.py`, script trong `TEST/BT3/` và `TEST/run_bt3.sh`.
+
+**Bài tập 4**
+- **Công cụ:** Claude Code.
+- **Mục đích:** hỗ trợ thiết kế module Alert/Report (validator, severity, filter, aggregator, repository, report), sinh code, sinh Detection Event mẫu và viết test case, rà soát lỗi khi test.
+- **Phần code có dùng AI:** `alert/`, `report/`, phần mở rộng `config.py` (section `alert`/`report`), `core/pipeline.py`, `main.py`, `tests/bt4/`, `tests/gen_detections_bt4.py`, `TEST/run_bt4.sh` và output trong `TEST/BT4/`.
 
 Sinh viên đã đọc, chạy kiểm thử và giải thích được toàn bộ code nộp.

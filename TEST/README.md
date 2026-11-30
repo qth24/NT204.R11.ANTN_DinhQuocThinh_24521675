@@ -11,6 +11,8 @@ Mỗi thư mục `case_XX_<tên>/` gồm:
 
 Kiểm tra lại toàn bộ (từ thư mục gốc repo): `bash TEST/run_all.sh` — chạy `main.py --bt1-only` trên từng `input.pcap` và so với `output.jsonl` đã commit (bỏ qua field mới thêm ở BT2 như `ip_total_length`). Muốn sinh lại PCAP của một case: `python TEST/case_XX_.../generate.py`.
 
+Các bài sau dùng thư mục riêng: `TEST/bt2_TXX_*` (BT2), `TEST/BT3/case_XX_*` (BT3), `TEST/BT4/tc_XX_*` (BT4 — xem [`BT4/README.md`](BT4/README.md)).
+
 ## Tổng hợp
 
 | Case | Nội dung | Điểm kiểm tra chính | Kết quả |
