@@ -17,9 +17,9 @@ BT2 stages run on the event as a dict (``enrich``), after the BT1 parsers:
 
 from __future__ import annotations
 
-import logging
 import base64
 import binascii
+import logging
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
