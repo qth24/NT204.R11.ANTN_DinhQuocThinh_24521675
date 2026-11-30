@@ -82,9 +82,7 @@ class AlertManager:
         self.repository = repository
         self.output = output
         self.validator = DetectionEventValidator()
-        self.mapper = SeverityMapper(
-            config.severity_map, config.default_severity
-        )
+        self.mapper = SeverityMapper(config.severity_map, config.default_severity)
         self.filter = AlertFilter(config.filter)
         # Continue the sequence from the repository so a new run never collides.
         self._next_id = repository.max_alert_id() + 1
@@ -125,15 +123,15 @@ class AlertManager:
             status = validation.status  # severity_defaulted does not degrade it
             if status == "partial":
                 self.stats.partial += 1
+                result_status = "partial"
             else:
                 self.stats.accepted += 1
+                result_status = "accepted"
             self.stats.aggregated_events += 1
-            closed = self.aggregator.add(
-                normalized, str(severity), status, reasons
-            )
+            closed = self.aggregator.add(normalized, str(severity), status, reasons)
             self._write(closed)
             self._sync_group_stats()
-            return ProcessResult(status, reasons, [a.alert_id for a in closed])
+            return ProcessResult(result_status, reasons, [a.alert_id for a in closed])
         except Exception:  # one bad event must never stop the whole run
             self.stats.internal_errors += 1
             logger.exception("alert manager failed on one detection event")
@@ -158,14 +156,19 @@ class AlertManager:
         stats = self.stats
         lines = [
             f"alerts received   : {stats.received}",
-            f"alerts accepted   : {stats.accepted} "
-            f"(partial={stats.partial})",
-            f"alerts rejected   : {stats.rejected} "
-            f"({_format_counter(stats.rejected_reasons)})",
-            f"alerts filtered   : {stats.filtered} "
-            f"({_format_counter(stats.filtered_reasons)})",
-            f"groups            : opened={stats.groups_opened} "
-            f"closed={stats.groups_closed} evicted={stats.groups_evicted}",
+            (f"alerts accepted   : {stats.accepted} " f"(partial={stats.partial})"),
+            (
+                f"alerts rejected   : {stats.rejected} "
+                f"({_format_counter(stats.rejected_reasons)})"
+            ),
+            (
+                f"alerts filtered   : {stats.filtered} "
+                f"({_format_counter(stats.filtered_reasons)})"
+            ),
+            (
+                f"groups            : opened={stats.groups_opened} "
+                f"closed={stats.groups_closed} evicted={stats.groups_evicted}"
+            ),
             f"alerts written    : {stats.alerts_written}",
         ]
         if stats.internal_errors:
