@@ -1,0 +1,6 @@
+alerts received   : 6
+alerts accepted   : 1 (partial=1)
+alerts rejected   : 4 (invalid_event_type=2, invalid_ip:src_ip=1, missing_field:sid=1)
+alerts filtered   : 0 (-)
+groups            : opened=2 closed=2 evicted=0
+alerts written    : 2
