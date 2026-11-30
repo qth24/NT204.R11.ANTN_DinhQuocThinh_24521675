@@ -1,0 +1,7 @@
+{
+  "alert": {
+    "filter": {
+      "min_severity": "HIGH"
+    }
+  }
+}
