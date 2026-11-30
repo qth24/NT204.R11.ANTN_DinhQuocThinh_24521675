@@ -1,0 +1,6 @@
+WARNING alert.repository: skip invalid alert line in TEST/BT4/tc_09_repository/alerts.jsonl: Expecting value: line 1 column 1 (char 0)
+warning: 1 invalid alert record(s) skipped
+alerts matched    : 4
+WARNING alert.repository: skip invalid alert line in TEST/BT4/tc_09_repository/alerts.jsonl: Expecting value: line 1 column 1 (char 0)
+warning: 1 invalid alert record(s) skipped
+alerts matched    : 2
