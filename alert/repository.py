@@ -29,13 +29,11 @@ from config import AlertStorageConfig
 logger = logging.getLogger(__name__)
 
 
-def in_time_range(
-    alert: Alert, from_ts: float | None, to_ts: float | None
-) -> bool:
+def in_time_range(alert: Alert, from_ts: float | None, to_ts: float | None) -> bool:
     """Shared inclusive time filter (first_seen inside [from, to])."""
     if from_ts is not None and alert.first_seen < from_ts:
         return False
-    if to_ts is not None and alert.first_seen > to_ts:
+    if to_ts is not None and alert.first_seen > to_ts:  # noqa: SIM103
         return False
     return True
 
@@ -60,9 +58,10 @@ def matches(
         wanted = _severity_names(severity)
         if alert.severity.upper() not in wanted:
             return False
-    if min_severity is not None:
-        if Severity.parse(alert.severity) < Severity.parse(min_severity):
-            return False
+    if min_severity is not None and Severity.parse(alert.severity) < Severity.parse(
+        min_severity
+    ):
+        return False
     if sid is not None and int(alert.sid) != int(sid):
         return False
     if src_ip is not None and alert.src_ip != src_ip:
@@ -71,7 +70,9 @@ def matches(
         return False
     if protocol is not None and alert.protocol.upper() != str(protocol).upper():
         return False
-    if classtype is not None and (alert.classtype or "unclassified") != classtype:
+    if (  # noqa: SIM103
+        classtype is not None and (alert.classtype or "unclassified") != classtype
+    ):
         return False
     return True
 
@@ -108,7 +109,7 @@ class AlertRepository(ABC):
     @abstractmethod
     def close(self) -> None: ...
 
-    def __enter__(self) -> AlertRepository:
+    def __enter__(self) -> AlertRepository:  # noqa: PYI034
         return self
 
     def __exit__(self, *exc_info: object) -> None:
@@ -130,7 +131,7 @@ class JsonlAlertRepository(AlertRepository):
 
     def add(self, alert: Alert) -> None:
         if self._file is None:
-            self._file = open(self.path, "a", encoding="utf-8")
+            self._file = open(self.path, "a", encoding="utf-8")  # noqa: SIM115
         self._file.write(json.dumps(alert.to_dict(), ensure_ascii=False) + "\n")
         self._file.flush()
 
@@ -142,11 +143,7 @@ class JsonlAlertRepository(AlertRepository):
 
     def query(self, **filters: Any) -> list[Alert]:
         limit = filters.pop("limit", None)
-        result = [
-            alert
-            for alert in self._iter_alerts()
-            if matches(alert, **filters)
-        ]
+        result = [alert for alert in self._iter_alerts() if matches(alert, **filters)]
         result.sort(key=lambda a: (a.first_seen, a.alert_id))
         return result[:limit] if limit is not None else result
 
@@ -160,7 +157,7 @@ class JsonlAlertRepository(AlertRepository):
         if self.path == "-":
             return
         try:
-            file = open(self.path, encoding="utf-8", errors="replace")
+            file = open(self.path, encoding="utf-8", errors="replace")  # noqa: SIM115
         except FileNotFoundError:
             return
         with file:
@@ -191,8 +188,7 @@ class SqliteAlertRepository(AlertRepository):
             if str(parent) not in ("", "."):
                 parent.mkdir(parents=True, exist_ok=True)
         self._conn = sqlite3.connect(path)
-        self._conn.execute(
-            """
+        self._conn.execute("""
             CREATE TABLE IF NOT EXISTS alerts (
                 alert_id TEXT PRIMARY KEY,
                 sid INTEGER NOT NULL,
@@ -207,8 +203,7 @@ class SqliteAlertRepository(AlertRepository):
                 count INTEGER NOT NULL,
                 data TEXT NOT NULL
             )
-            """
-        )
+            """)
         for column in ("first_seen", "sid", "severity", "src_ip", "dst_ip"):
             self._conn.execute(
                 f"CREATE INDEX IF NOT EXISTS idx_alerts_{column} "
@@ -289,8 +284,7 @@ class SqliteAlertRepository(AlertRepository):
         result = [
             alert
             for (data,) in self._conn.execute(sql, params)
-            if (alert := self._decode(data)) is not None
-            and matches(alert, **filters)
+            if (alert := self._decode(data)) is not None and matches(alert, **filters)
         ]
         result.sort(key=lambda a: (a.first_seen, a.alert_id))
         return result[:limit] if limit is not None else result

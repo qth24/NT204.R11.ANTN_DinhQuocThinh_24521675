@@ -98,10 +98,7 @@ def _ip_lines(rows: list[dict[str, Any]]) -> list[str]:
     if not rows:
         return ["  (none)"]
     return [
-        (
-            f"  {index}. {row['ip']}: events={row['events']} "
-            f"alerts={row['alerts']}"
-        )
+        (f"  {index}. {row['ip']}: events={row['events']} " f"alerts={row['alerts']}")
         for index, row in enumerate(rows, start=1)
     ]
 

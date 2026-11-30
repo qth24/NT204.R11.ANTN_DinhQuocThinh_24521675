@@ -152,9 +152,7 @@ class AlertConfig:
     default_severity: str = "MEDIUM"
     max_refs: int = 20
     filter: AlertFilterConfig = field(default_factory=AlertFilterConfig)
-    aggregation: AlertAggregationConfig = field(
-        default_factory=AlertAggregationConfig
-    )
+    aggregation: AlertAggregationConfig = field(default_factory=AlertAggregationConfig)
     storage: AlertStorageConfig = field(default_factory=AlertStorageConfig)
     console: AlertConsoleConfig = field(default_factory=AlertConsoleConfig)
     output_file: str | None = None
@@ -354,9 +352,7 @@ def _validate(config: Config) -> None:
 
     alert = config.alert
     if alert.default_severity.upper() not in SEVERITY_NAMES:
-        raise ConfigError(
-            f"alert.default_severity must be one of {SEVERITY_NAMES}"
-        )
+        raise ConfigError(f"alert.default_severity must be one of {SEVERITY_NAMES}")
     for priority, name in alert.severity_map.items():
         if not isinstance(priority, int) or priority < 0:
             raise ConfigError("alert.severity_map keys must be >= 0 integers")
@@ -365,9 +361,7 @@ def _validate(config: Config) -> None:
                 f"alert.severity_map[{priority}] must be one of {SEVERITY_NAMES}"
             )
     if alert.filter.min_severity.upper() not in SEVERITY_NAMES:
-        raise ConfigError(
-            f"alert.filter.min_severity must be one of {SEVERITY_NAMES}"
-        )
+        raise ConfigError(f"alert.filter.min_severity must be one of {SEVERITY_NAMES}")
     for name in alert.filter.protocols:
         if str(name).upper() not in ("TCP", "UDP"):
             raise ConfigError("alert.filter.protocols may only contain TCP/UDP")

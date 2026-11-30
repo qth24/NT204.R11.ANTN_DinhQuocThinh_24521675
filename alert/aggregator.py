@@ -156,9 +156,9 @@ class AlertAggregator:
             count=1,
             packet_ids=[] if packet_id is None else [int(packet_id)],
             flow_ids=[] if not flow_id else [str(flow_id)],
-            match_summary=copy.deepcopy(match_info)
-            if isinstance(match_info, dict)
-            else None,
+            match_summary=(
+                copy.deepcopy(match_info) if isinstance(match_info, dict) else None
+            ),
         )
 
     def _update(

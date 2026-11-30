@@ -28,17 +28,11 @@ def build_statistics(
     total_alerts = len(ordered)
     total_count = sum(alert.count for alert in ordered)
 
-    severity = {
-        name: {"alerts": 0, "events": 0} for name in SEVERITY_LEVELS
-    }
+    severity = {name: {"alerts": 0, "events": 0} for name in SEVERITY_LEVELS}
     by_sid: dict[int, dict[str, Any]] = {}
     by_classtype: dict[str, dict[str, Any]] = {}
-    by_src: dict[str, dict[str, int]] = defaultdict(
-        lambda: {"alerts": 0, "events": 0}
-    )
-    by_dst: dict[str, dict[str, int]] = defaultdict(
-        lambda: {"alerts": 0, "events": 0}
-    )
+    by_src: dict[str, dict[str, int]] = defaultdict(lambda: {"alerts": 0, "events": 0})
+    by_dst: dict[str, dict[str, int]] = defaultdict(lambda: {"alerts": 0, "events": 0})
     protocol = {name: {"alerts": 0, "events": 0} for name in PROTOCOLS}
     application: dict[str, dict[str, int]] = defaultdict(
         lambda: {"alerts": 0, "events": 0}
@@ -75,7 +69,9 @@ def build_statistics(
         protocol[transport]["alerts"] += 1
         protocol[transport]["events"] += alert.count
 
-        app = alert.application_protocol.upper() if alert.application_protocol else "none"
+        app = (
+            alert.application_protocol.upper() if alert.application_protocol else "none"
+        )
         application[app]["alerts"] += 1
         application[app]["events"] += alert.count
 
@@ -85,12 +81,8 @@ def build_statistics(
 
     sid_rows = _sorted_rows(by_sid.values(), "sid")
     class_rows = _sorted_rows(by_classtype.values(), "classtype")
-    src_rows = _sorted_rows(
-        ({"ip": ip, **row} for ip, row in by_src.items()), "ip"
-    )
-    dst_rows = _sorted_rows(
-        ({"ip": ip, **row} for ip, row in by_dst.items()), "ip"
-    )
+    src_rows = _sorted_rows(({"ip": ip, **row} for ip, row in by_src.items()), "ip")
+    dst_rows = _sorted_rows(({"ip": ip, **row} for ip, row in by_dst.items()), "ip")
     app_rows = _sorted_rows(
         ({"application_protocol": name, **row} for name, row in application.items()),
         "application_protocol",

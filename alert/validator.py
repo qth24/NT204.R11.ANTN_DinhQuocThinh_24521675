@@ -77,12 +77,8 @@ class DetectionEventValidator:
         )
 
         # --- optional fields: missing/invalid -> partial, value None -------
-        normalized["rev"] = self._optional_int(
-            detection, "rev", reasons, minimum=0
-        )[0]
-        normalized["classtype"] = self._optional_text(
-            detection, "classtype", reasons
-        )
+        normalized["rev"] = self._optional_int(detection, "rev", reasons, minimum=0)[0]
+        normalized["classtype"] = self._optional_text(detection, "classtype", reasons)
         normalized["priority"] = self._optional_int(
             detection, "priority", reasons, minimum=0
         )[0]
@@ -143,9 +139,7 @@ class DetectionEventValidator:
             return ""
         return value.strip()
 
-    def _ip(
-        self, event: dict[str, Any], name: str, reasons: list[str]
-    ) -> str | None:
+    def _ip(self, event: dict[str, Any], name: str, reasons: list[str]) -> str | None:
         value = event.get(name)
         if name not in event or value is None:
             reasons.append(f"missing_field:{name}")

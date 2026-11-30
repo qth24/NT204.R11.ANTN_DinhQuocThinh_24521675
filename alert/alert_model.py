@@ -36,7 +36,7 @@ class Severity(IntEnum):
         if isinstance(value, Severity):
             return value
         if isinstance(value, bool):
-            raise ValueError(f"invalid severity: {value!r}")
+            raise ValueError(f"invalid severity: {value!r}")  # noqa: TRY004
         if isinstance(value, int):
             return cls(value)
         name = str(value).strip().upper()
@@ -114,7 +114,7 @@ class Alert:
     def from_dict(cls, data: dict[str, Any]) -> Alert:
         """Rebuild an Alert read from a repository (raises on bad data)."""
         if not isinstance(data, dict):
-            raise ValueError("alert record must be an object")
+            raise ValueError("alert record must be an object")  # noqa: TRY004
         alert = cls(
             alert_id=str(data["alert_id"]),
             status=str(data.get("status", AlertStatus.OK.value)),

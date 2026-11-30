@@ -39,7 +39,7 @@ class AlertOutput:
         self.count = 0
         self._file: IO[str] | None = None
 
-    def __enter__(self) -> AlertOutput:
+    def __enter__(self) -> AlertOutput:  # noqa: PYI034
         return self
 
     def __exit__(self, *exc_info: object) -> None:
@@ -54,7 +54,9 @@ class AlertOutput:
                 parent = Path(self.output_file).parent
                 if str(parent) not in ("", "."):
                     parent.mkdir(parents=True, exist_ok=True)
-                self._file = open(self.output_file, "a", encoding="utf-8")
+                self._file = open(  # noqa: SIM115
+                    self.output_file, "a", encoding="utf-8"
+                )
             self._file.write(line + "\n")
             self._file.flush()
         self.count += 1

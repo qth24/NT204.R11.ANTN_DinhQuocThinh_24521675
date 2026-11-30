@@ -215,9 +215,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if bundle is not None and not args.no_alert and config.alert.enabled:
                 repository = stack.enter_context(open_repository(config.alert.storage))
                 output = stack.enter_context(
-                    AlertOutput(
-                        config.alert.console.enabled, config.alert.output_file
-                    )
+                    AlertOutput(config.alert.console.enabled, config.alert.output_file)
                 )
                 alert_manager = AlertManager(config.alert, repository, output)
             pipeline = Pipeline(

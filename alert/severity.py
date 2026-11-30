@@ -24,8 +24,7 @@ class SeverityMapper:
     ) -> None:
         source = severity_map or {1: "CRITICAL", 2: "HIGH", 3: "MEDIUM", 4: "LOW"}
         self.mapping: dict[int, Severity] = {
-            int(priority): Severity.parse(name)
-            for priority, name in source.items()
+            int(priority): Severity.parse(name) for priority, name in source.items()
         }
         self.default = Severity.parse(default_severity)
 
