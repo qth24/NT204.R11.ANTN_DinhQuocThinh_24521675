@@ -1,0 +1,7 @@
+{
+  "alert": {
+    "aggregation": {
+      "window_seconds": 60
+    }
+  }
+}
