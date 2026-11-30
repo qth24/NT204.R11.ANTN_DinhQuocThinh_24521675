@@ -1,0 +1,6 @@
+alerts received   : 10
+alerts accepted   : 10 (partial=0)
+alerts rejected   : 0 (-)
+alerts filtered   : 0 (-)
+groups            : opened=4 closed=4 evicted=0
+alerts written    : 4
