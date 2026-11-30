@@ -25,6 +25,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
+from alert.manager import AlertManager
 from capture.raw_packet import RawPacket
 from config import Config
 from core.event import IDSEvent
@@ -59,6 +60,7 @@ class PipelineStats:
     by_app_protocol: Counter[str] = field(default_factory=Counter)
     by_preprocess_status: Counter[str] = field(default_factory=Counter)
     detections: int = 0
+    alerts_written: int = 0
     flows_exported: int = 0
     flow_end_reasons: Counter[str] = field(default_factory=Counter)
 
@@ -79,12 +81,15 @@ class Pipeline:
         detect: bool = False,
         engine: EngineBundle | None = None,
         detection_sink: Callable[[dict[str, Any]], None] | None = None,
+        alert_manager: AlertManager | None = None,
     ) -> None:
         self.skip_unknown = skip_unknown
         # BT3: events also get ``payload`` (bytes) and ``flow_context``.
         # An engine implies detect mode (payload + flow context on events).
         self.engine = engine
         self.detection_sink = detection_sink
+        # BT4: optional stage after the Detection Event Generator.
+        self.alert_manager = alert_manager
         self.detect = detect or engine is not None
         self._detections = 0
         self.config = config or Config()
@@ -168,9 +173,13 @@ class Pipeline:
             results = self.engine.evaluator.evaluate(event)
             for detection in self.engine.generator.generate(event, results):
                 self._detections += 1
+                record = detection.to_dict()
                 if self.detection_sink is not None:
-                    self.detection_sink(detection.to_dict())
-        except Exception:  # detection must never stop the pipeline
+                    self.detection_sink(record)
+                if self.alert_manager is not None:
+                    # The Alert stage only sees a dict: it never imports engine.
+                    self.alert_manager.process(record)
+        except Exception:  # detection/alert must never stop the pipeline
             logger.exception("detection failed on packet %s", event.get("packet_id"))
 
     def _attach_payload(self, event: dict[str, Any], payload: bytes | None) -> None:
@@ -281,6 +290,10 @@ class Pipeline:
                 self._emit(event, stats, sink)
         finally:
             self.flush_flows(flow_sink)
+            # BT4: a group still open at end of PCAP/Ctrl+C must be stored.
+            if self.alert_manager is not None:
+                self.alert_manager.flush()
+                stats.alerts_written = self.alert_manager.stats.alerts_written
             stats.flows_exported = self._flows_exported
             stats.detections = self._detections
             stats.flow_end_reasons = Counter(self._flow_end_reasons)
@@ -300,6 +313,10 @@ class Pipeline:
                 self._emit(self.enrich(event, None, flow_sink), stats, sink)
         finally:
             self.flush_flows(flow_sink)
+            # BT4: a group still open at end of PCAP/Ctrl+C must be stored.
+            if self.alert_manager is not None:
+                self.alert_manager.flush()
+                stats.alerts_written = self.alert_manager.stats.alerts_written
             stats.flows_exported = self._flows_exported
             stats.detections = self._detections
             stats.flow_end_reasons = Counter(self._flow_end_reasons)
