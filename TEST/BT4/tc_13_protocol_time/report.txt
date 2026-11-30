@@ -1,0 +1,38 @@
+IDS SECURITY REPORT
+Period: 2026-11-15 10:59 -> 2026-11-15 11:00 (UTC)
+Total alerts: 4 | Critical: 1 | High: 1 | Medium: 1 | Low: 1
+Total events: 5
+
+Severity:
+  CRITICAL: 1 alerts / 2 events
+  HIGH    : 1 alerts / 1 events
+  MEDIUM  : 1 alerts / 1 events
+  LOW     : 1 alerts / 1 events
+
+Top SID:
+  1. sid=4001 events=2 alerts=1 - tcp http boundary
+  2. sid=4002 events=1 alerts=1 - udp dns next hour
+  3. sid=4003 events=1 alerts=1 - udp none next hour
+  4. sid=4004 events=1 alerts=1 - tcp none boundary
+
+Classtype:
+  1. misc-activity: events=5 alerts=4
+
+Top source IP:
+  1. 10.0.0.5: events=5 alerts=4
+
+Top destination IP:
+  1. 192.168.1.20: events=5 alerts=4
+
+Protocol:
+  TCP     : 2 alerts / 3 events
+  UDP     : 2 alerts / 2 events
+
+Application protocol:
+  DNS     : 1 alerts / 1 events
+  HTTP    : 1 alerts / 2 events
+  none    : 2 alerts / 2 events
+
+Timeline (hour):
+  2026-11-15T10:00:00Z: 2 alerts / 3 events
+  2026-11-15T11:00:00Z: 2 alerts / 2 events

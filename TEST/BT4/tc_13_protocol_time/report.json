@@ -1,0 +1,143 @@
+{
+  "period": {
+    "from": 1794740399.0,
+    "to": 1794740400.0,
+    "from_iso": "2026-11-15T10:59:59Z",
+    "to_iso": "2026-11-15T11:00:00Z"
+  },
+  "summary": {
+    "total_alerts": 4,
+    "total_count": 5
+  },
+  "severity": {
+    "CRITICAL": {
+      "alerts": 1,
+      "events": 2
+    },
+    "HIGH": {
+      "alerts": 1,
+      "events": 1
+    },
+    "MEDIUM": {
+      "alerts": 1,
+      "events": 1
+    },
+    "LOW": {
+      "alerts": 1,
+      "events": 1
+    }
+  },
+  "by_sid": [
+    {
+      "sid": 4001,
+      "msg": "tcp http boundary",
+      "alerts": 1,
+      "events": 2
+    },
+    {
+      "sid": 4002,
+      "msg": "udp dns next hour",
+      "alerts": 1,
+      "events": 1
+    },
+    {
+      "sid": 4003,
+      "msg": "udp none next hour",
+      "alerts": 1,
+      "events": 1
+    },
+    {
+      "sid": 4004,
+      "msg": "tcp none boundary",
+      "alerts": 1,
+      "events": 1
+    }
+  ],
+  "by_classtype": [
+    {
+      "classtype": "misc-activity",
+      "alerts": 4,
+      "events": 5
+    }
+  ],
+  "top_sid": [
+    {
+      "sid": 4001,
+      "msg": "tcp http boundary",
+      "alerts": 1,
+      "events": 2
+    },
+    {
+      "sid": 4002,
+      "msg": "udp dns next hour",
+      "alerts": 1,
+      "events": 1
+    },
+    {
+      "sid": 4003,
+      "msg": "udp none next hour",
+      "alerts": 1,
+      "events": 1
+    },
+    {
+      "sid": 4004,
+      "msg": "tcp none boundary",
+      "alerts": 1,
+      "events": 1
+    }
+  ],
+  "top_src_ip": [
+    {
+      "ip": "10.0.0.5",
+      "alerts": 4,
+      "events": 5
+    }
+  ],
+  "top_dst_ip": [
+    {
+      "ip": "192.168.1.20",
+      "alerts": 4,
+      "events": 5
+    }
+  ],
+  "protocol": {
+    "TCP": {
+      "alerts": 2,
+      "events": 3
+    },
+    "UDP": {
+      "alerts": 2,
+      "events": 2
+    }
+  },
+  "application_protocol": {
+    "HTTP": {
+      "alerts": 1,
+      "events": 2
+    },
+    "none": {
+      "alerts": 2,
+      "events": 2
+    },
+    "DNS": {
+      "alerts": 1,
+      "events": 1
+    }
+  },
+  "timeline": [
+    {
+      "bucket": "2026-11-15T10:00:00Z",
+      "alerts": 2,
+      "events": 3
+    },
+    {
+      "bucket": "2026-11-15T11:00:00Z",
+      "alerts": 2,
+      "events": 2
+    }
+  ],
+  "generated_from": {
+    "storage_type": "jsonl",
+    "storage_path": "TEST/BT4/tc_13_protocol_time/alerts.jsonl"
+  }
+}
