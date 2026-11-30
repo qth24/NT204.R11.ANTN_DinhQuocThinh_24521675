@@ -1,0 +1,160 @@
+{
+  "period": {
+    "from": 1794736800.0,
+    "to": 1794736860.0,
+    "from_iso": "2026-11-15T10:00:00Z",
+    "to_iso": "2026-11-15T10:01:00Z"
+  },
+  "summary": {
+    "total_alerts": 4,
+    "total_count": 7
+  },
+  "severity": {
+    "CRITICAL": {
+      "alerts": 1,
+      "events": 3
+    },
+    "HIGH": {
+      "alerts": 1,
+      "events": 2
+    },
+    "MEDIUM": {
+      "alerts": 1,
+      "events": 1
+    },
+    "LOW": {
+      "alerts": 1,
+      "events": 1
+    }
+  },
+  "by_sid": [
+    {
+      "sid": 3001,
+      "msg": "critical repeated",
+      "alerts": 1,
+      "events": 3
+    },
+    {
+      "sid": 3002,
+      "msg": "high repeated",
+      "alerts": 1,
+      "events": 2
+    },
+    {
+      "sid": 3003,
+      "msg": "medium once",
+      "alerts": 1,
+      "events": 1
+    },
+    {
+      "sid": 3004,
+      "msg": "low once",
+      "alerts": 1,
+      "events": 1
+    }
+  ],
+  "by_classtype": [
+    {
+      "classtype": "misc-activity",
+      "alerts": 4,
+      "events": 7
+    }
+  ],
+  "top_sid": [
+    {
+      "sid": 3001,
+      "msg": "critical repeated",
+      "alerts": 1,
+      "events": 3
+    },
+    {
+      "sid": 3002,
+      "msg": "high repeated",
+      "alerts": 1,
+      "events": 2
+    },
+    {
+      "sid": 3003,
+      "msg": "medium once",
+      "alerts": 1,
+      "events": 1
+    },
+    {
+      "sid": 3004,
+      "msg": "low once",
+      "alerts": 1,
+      "events": 1
+    }
+  ],
+  "top_src_ip": [
+    {
+      "ip": "10.0.0.1",
+      "alerts": 1,
+      "events": 3
+    },
+    {
+      "ip": "10.0.0.3",
+      "alerts": 1,
+      "events": 2
+    },
+    {
+      "ip": "10.0.0.5",
+      "alerts": 1,
+      "events": 1
+    },
+    {
+      "ip": "10.0.0.7",
+      "alerts": 1,
+      "events": 1
+    }
+  ],
+  "top_dst_ip": [
+    {
+      "ip": "10.0.0.2",
+      "alerts": 1,
+      "events": 3
+    },
+    {
+      "ip": "10.0.0.4",
+      "alerts": 1,
+      "events": 2
+    },
+    {
+      "ip": "10.0.0.6",
+      "alerts": 1,
+      "events": 1
+    },
+    {
+      "ip": "10.0.0.8",
+      "alerts": 1,
+      "events": 1
+    }
+  ],
+  "protocol": {
+    "TCP": {
+      "alerts": 4,
+      "events": 7
+    },
+    "UDP": {
+      "alerts": 0,
+      "events": 0
+    }
+  },
+  "application_protocol": {
+    "HTTP": {
+      "alerts": 4,
+      "events": 7
+    }
+  },
+  "timeline": [
+    {
+      "bucket": "2026-11-15T10:00:00Z",
+      "alerts": 4,
+      "events": 7
+    }
+  ],
+  "generated_from": {
+    "storage_type": "jsonl",
+    "storage_path": "TEST/BT4/tc_11_severity_stats/alerts.jsonl"
+  }
+}
