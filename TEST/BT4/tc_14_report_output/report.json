@@ -1,0 +1,128 @@
+{
+  "period": {
+    "from": 1794736800.0,
+    "to": 1794736820.0,
+    "from_iso": "2026-11-15T10:00:00Z",
+    "to_iso": "2026-11-15T10:00:20Z"
+  },
+  "summary": {
+    "total_alerts": 3,
+    "total_count": 3
+  },
+  "severity": {
+    "CRITICAL": {
+      "alerts": 1,
+      "events": 1
+    },
+    "HIGH": {
+      "alerts": 1,
+      "events": 1
+    },
+    "MEDIUM": {
+      "alerts": 1,
+      "events": 1
+    },
+    "LOW": {
+      "alerts": 0,
+      "events": 0
+    }
+  },
+  "by_sid": [
+    {
+      "sid": 5001,
+      "msg": "report critical",
+      "alerts": 1,
+      "events": 1
+    },
+    {
+      "sid": 5002,
+      "msg": "report high",
+      "alerts": 1,
+      "events": 1
+    },
+    {
+      "sid": 5003,
+      "msg": "report medium",
+      "alerts": 1,
+      "events": 1
+    }
+  ],
+  "by_classtype": [
+    {
+      "classtype": "misc-activity",
+      "alerts": 3,
+      "events": 3
+    }
+  ],
+  "top_sid": [
+    {
+      "sid": 5001,
+      "msg": "report critical",
+      "alerts": 1,
+      "events": 1
+    },
+    {
+      "sid": 5002,
+      "msg": "report high",
+      "alerts": 1,
+      "events": 1
+    },
+    {
+      "sid": 5003,
+      "msg": "report medium",
+      "alerts": 1,
+      "events": 1
+    }
+  ],
+  "top_src_ip": [
+    {
+      "ip": "10.0.0.1",
+      "alerts": 2,
+      "events": 2
+    },
+    {
+      "ip": "10.0.0.2",
+      "alerts": 1,
+      "events": 1
+    }
+  ],
+  "top_dst_ip": [
+    {
+      "ip": "10.0.0.2",
+      "alerts": 2,
+      "events": 2
+    },
+    {
+      "ip": "10.0.0.3",
+      "alerts": 1,
+      "events": 1
+    }
+  ],
+  "protocol": {
+    "TCP": {
+      "alerts": 3,
+      "events": 3
+    },
+    "UDP": {
+      "alerts": 0,
+      "events": 0
+    }
+  },
+  "application_protocol": {
+    "HTTP": {
+      "alerts": 3,
+      "events": 3
+    }
+  },
+  "timeline": [
+    {
+      "bucket": "2026-11-15T10:00:00Z",
+      "alerts": 3,
+      "events": 3
+    }
+  ],
+  "generated_from": {
+    "storage_type": "jsonl",
+    "storage_path": "TEST/BT4/tc_14_report_output/alerts.jsonl"
+  }
+}

@@ -1,0 +1,36 @@
+IDS SECURITY REPORT
+Period: 2026-11-15 10:00 -> 2026-11-15 10:00 (UTC)
+Total alerts: 3 | Critical: 1 | High: 1 | Medium: 1 | Low: 0
+Total events: 3
+
+Severity:
+  CRITICAL: 1 alerts / 1 events
+  HIGH    : 1 alerts / 1 events
+  MEDIUM  : 1 alerts / 1 events
+  LOW     : 0 alerts / 0 events
+
+Top SID:
+  1. sid=5001 events=1 alerts=1 - report critical
+  2. sid=5002 events=1 alerts=1 - report high
+  3. sid=5003 events=1 alerts=1 - report medium
+
+Classtype:
+  1. misc-activity: events=3 alerts=3
+
+Top source IP:
+  1. 10.0.0.1: events=2 alerts=2
+  2. 10.0.0.2: events=1 alerts=1
+
+Top destination IP:
+  1. 10.0.0.2: events=2 alerts=2
+  2. 10.0.0.3: events=1 alerts=1
+
+Protocol:
+  TCP     : 3 alerts / 3 events
+  UDP     : 0 alerts / 0 events
+
+Application protocol:
+  HTTP    : 3 alerts / 3 events
+
+Timeline (hour):
+  2026-11-15T10:00:00Z: 3 alerts / 3 events

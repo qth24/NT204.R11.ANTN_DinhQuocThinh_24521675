@@ -1,0 +1,51 @@
+{
+  "period": {
+    "from": 1893456000.0,
+    "to": 1893542400.0,
+    "from_iso": "2030-01-01T00:00:00Z",
+    "to_iso": "2030-01-02T00:00:00Z"
+  },
+  "summary": {
+    "total_alerts": 0,
+    "total_count": 0
+  },
+  "severity": {
+    "CRITICAL": {
+      "alerts": 0,
+      "events": 0
+    },
+    "HIGH": {
+      "alerts": 0,
+      "events": 0
+    },
+    "MEDIUM": {
+      "alerts": 0,
+      "events": 0
+    },
+    "LOW": {
+      "alerts": 0,
+      "events": 0
+    }
+  },
+  "by_sid": [],
+  "by_classtype": [],
+  "top_sid": [],
+  "top_src_ip": [],
+  "top_dst_ip": [],
+  "protocol": {
+    "TCP": {
+      "alerts": 0,
+      "events": 0
+    },
+    "UDP": {
+      "alerts": 0,
+      "events": 0
+    }
+  },
+  "application_protocol": {},
+  "timeline": [],
+  "generated_from": {
+    "storage_type": "jsonl",
+    "storage_path": "TEST/BT4/tc_14_report_output/alerts.jsonl"
+  }
+}

@@ -1,0 +1,32 @@
+IDS SECURITY REPORT
+Period: 2030-01-01 00:00 -> 2030-01-02 00:00 (UTC)
+Total alerts: 0 | Critical: 0 | High: 0 | Medium: 0 | Low: 0
+Total events: 0
+
+Severity:
+  CRITICAL: 0 alerts / 0 events
+  HIGH    : 0 alerts / 0 events
+  MEDIUM  : 0 alerts / 0 events
+  LOW     : 0 alerts / 0 events
+
+Top SID:
+  (none)
+
+Classtype:
+  (none)
+
+Top source IP:
+  (none)
+
+Top destination IP:
+  (none)
+
+Protocol:
+  TCP     : 0 alerts / 0 events
+  UDP     : 0 alerts / 0 events
+
+Application protocol:
+  (none)
+
+Timeline (hour):
+  (no alerts)
